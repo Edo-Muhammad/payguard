@@ -5,8 +5,9 @@
 // The facilitator is OpenZeppelin's Built on Stellar facilitator when OZ_API_KEY is set; it pays the network fee,
 // so this server holds no Stellar secret key. On testnet without a key, the public x402.org facilitator is used.
 import fs from "node:fs";
+import express from "express";
 import { HTTPFacilitatorClient } from "@x402/core/server";
-import { LIFETIME_SECONDS, PRICE, ROUTE, createApp } from "./src/routes.mjs";
+import { LIFETIME_SECONDS, PRICE, ROUTE, createRoutes } from "./src/routes.mjs";
 import { SettingsError, chooseFacilitator, payToFor, readListen, readNetwork } from "./src/settings.mjs";
 
 function stop(message) {
@@ -60,7 +61,10 @@ console.log(
     `fees sponsored: ${kind.extra?.areFeesSponsored === true ? "yes" : "no"}`,
 );
 
-createApp({ facilitatorClient, network, payTo }).listen(listen.port, listen.host, () => {
+const app = express();
+app.disable("x-powered-by");
+app.use(createRoutes({ facilitatorClient, network, payTo }));
+app.listen(listen.port, listen.host, () => {
   console.log(
     `seller ready on http://${listen.host}:${listen.port}${ROUTE} (POST, ${PRICE}, ${network}, ` +
       `lifetime ${LIFETIME_SECONDS} s); payTo ${payTo} (pinned in wasit.config.json: ${environmentName})`,

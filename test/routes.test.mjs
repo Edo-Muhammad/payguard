@@ -4,7 +4,8 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { Keypair } from "@stellar/stellar-sdk";
 import { decodePaymentRequiredHeader, encodePaymentSignatureHeader } from "@x402/core/http";
-import { LIFETIME_SECONDS, ROUTE, createApp } from "../src/routes.mjs";
+import express from "express";
+import { LIFETIME_SECONDS, ROUTE, createRoutes } from "../src/routes.mjs";
 
 const USDC = {
   "stellar:testnet": "CBIELTK6YBZJU5UP2WWQEUCYKLPU6AUNZ2BQ4WWFEIE3USCIHMXQDAMA",
@@ -33,7 +34,8 @@ function standInFacilitator(network) {
 async function withSeller(network, run) {
   const payTo = Keypair.random().publicKey();
   const facilitator = standInFacilitator(network);
-  const server = createApp({ facilitatorClient: facilitator, network, payTo }).listen(0, "127.0.0.1");
+  const app = express().use(createRoutes({ facilitatorClient: facilitator, network, payTo })); // as server.mjs does
+  const server = app.listen(0, "127.0.0.1");
   await new Promise((resolve) => server.once("listening", resolve));
   const url = `http://127.0.0.1:${server.address().port}${ROUTE}`;
   try {
