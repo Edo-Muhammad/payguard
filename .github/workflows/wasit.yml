@@ -1,0 +1,47 @@
+# Runs Wasit's free read-only checks (X402-01 to X402-05) on this seller in GitHub Actions, on Stellar testnet, on
+# every pull request and every push to main. Nothing is paid, nothing is signed, and no key or secret is needed:
+# without OZ_API_KEY the seller uses the public testnet facilitator.
+#
+# Wasit starts the seller with `npm start` (service.start in wasit.config.json), waits for /health, runs the
+# checks, writes a comment on the pull request and a check named "Wasit", and stops the seller.
+#
+# Limit: code that ran earlier in this job (here, npm ci with install scripts off) runs as the same user as Wasit.
+name: Wasit
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+  pull-requests: write
+  actions: read
+  checks: write
+
+concurrency:
+  group: ${{ github.event_name == 'pull_request' && format('wasit-pr-{0}', github.event.pull_request.number) || format('wasit-run-{0}', github.run_id) }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  wasit:
+    name: Wasit
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version: 22
+
+      - name: Install the seller
+        run: npm ci --ignore-scripts
+
+      # Pinned to the commit of the Wasit v0.8.0 release. Do not use a branch name.
+      - uses: wasit-labs/wasit/action@45e6802ae7856a691fa625a2aa4ba8c8ce7534d1
+        with:
+          config: wasit.config.json
+          environment: testnet
