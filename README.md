@@ -212,7 +212,9 @@ operate.
 
 ## What was tested
 
-On 2026-12-11, with Wasit 0.8.0 (npm), on Stellar testnet, on macOS, with test funds:
+On 2026-12-11, with Wasit 0.8.0 (npm), on macOS, on our own copy of this seller on `127.0.0.1`.
+
+On Stellar testnet, with test funds:
 
 - `npm test`: 29 tests pass, among them the paid route against a stand-in facilitator: a valid request is settled
   once; the reject case, an empty topic, a body that is not JSON and a body over 16 KB are verified and not settled.
@@ -223,10 +225,16 @@ On 2026-12-11, with Wasit 0.8.0 (npm), on Stellar testnet, on macOS, with test f
   X402-11 pass, in about two minutes each. Each run settled one payment of 0.01 USDC, with the fee paid by the
   facilitator, read back on Horizon testnet.
 - The template as shipped: the seller refuses the placeholder address, and the run stops with exit 2.
-- `wasit run --dry-run --env mainnet`: the mainnet environment loads, with its $1 cap. The plan itself needs the
-  seller running on mainnet, which needs a mainnet key: not run.
 
-Not yet run with this template: a mainnet run, the workflow in a GitHub repository, Windows.
+On Stellar mainnet, with real funds, following Step 6 (18:14 UTC):
+
+- `wasit run --dry-run --env mainnet`: the plan, at most $0.045 of the $1 cap, nothing signed.
+- `wasit run --mainnet --env mainnet --ledger-dir ./ledgers`: X402-01 to X402-11 pass, `Ledger: consistent`, exit 0.
+  X402-06 settled one payment of 0.01 USDC from the payer to `payTo`, with the fee paid by the facilitator:
+  [the transaction](https://stellar.expert/explorer/public/tx/5fa0aa817f5462f10b9a9c73ddad264f612a6cdd6b03e488f219d0e1555a8084),
+  read back on public Horizon. The payer's USDC went down by exactly 0.01 and its XLM did not move.
+
+Not yet run with this template: the workflow in a GitHub repository, Windows.
 
 ## License
 

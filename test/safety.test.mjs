@@ -20,8 +20,10 @@ test("no file holds a secret-shaped value", () => {
   };
   walk(root);
   assert.ok(files.length > 5);
+  // A transaction hash in a link to a public explorer is public; any other 64-hex value could be a key.
+  const explorerTx = /https:\/\/stellar\.expert\/explorer\/(?:public|testnet)\/tx\/[0-9a-f]{64}\b/g;
   for (const file of files) {
-    const text = fs.readFileSync(file, "utf8");
+    const text = fs.readFileSync(file, "utf8").replace(explorerTx, "");
     assert.doesNotMatch(text, /\bS[A-Z2-7]{55}\b/, `${path.relative(root, file)} has a Stellar secret key shape`);
     assert.doesNotMatch(text, /\b[0-9a-f]{64}\b/, `${path.relative(root, file)} has a 64-hex value`);
   }

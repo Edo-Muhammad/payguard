@@ -26,6 +26,9 @@ concurrency:
 jobs:
   wasit:
     name: Wasit
+    # Skipped only in the template repository itself, whose config keeps the placeholder address on purpose.
+    # In your copy it runs.
+    if: github.repository != 'wasit-labs/hackathon-starter'
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
