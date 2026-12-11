@@ -4,7 +4,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { Keypair } from "@stellar/stellar-sdk";
 import { decodePaymentRequiredHeader, encodePaymentSignatureHeader } from "@x402/core/http";
-import { LIFETIME_SECONDS, ROUTE, createApp } from "../src/app.mjs";
+import { LIFETIME_SECONDS, ROUTE, createApp } from "../src/routes.mjs";
 
 const USDC = {
   "stellar:testnet": "CBIELTK6YBZJU5UP2WWQEUCYKLPU6AUNZ2BQ4WWFEIE3USCIHMXQDAMA",

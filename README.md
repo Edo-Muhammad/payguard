@@ -8,7 +8,7 @@ What is inside:
 | File | What it does |
 | --- | --- |
 | `server.mjs` | Starts the seller. Listens on `127.0.0.1:4413` on testnet and `127.0.0.1:4414` on mainnet. |
-| `src/app.mjs` | The routes (Express and the `@x402` packages): `/health`, and the paid `POST /paid`. |
+| `src/routes.mjs` | The routes (Express and the `@x402` packages): `/health`, and the paid `POST /paid`. |
 | `src/settings.mjs` | Reads the network, the facilitator key and your receiving address. |
 | `wasit.config.json` | Wasit's config: a `testnet` and a `mainnet` environment, the route, and a `reject` case for X402-11. |
 | `.github/workflows/wasit.yml` | Runs Wasit's free checks in GitHub Actions on every pull request and push to `main`. |
@@ -173,14 +173,14 @@ Either way, run the same Wasit checks: the testnet run first, then the mainnet r
 
 ## Make it yours
 
-- **The route.** Change `ROUTE`, the handler and its answer in `src/app.mjs`, then the endpoint in
-  `wasit.config.json` (`path`, `method`, `body`) and the tests in `test/app.test.mjs` to match.
+- **The route.** Change `ROUTE`, the handler and its answer in `src/routes.mjs`, then the endpoint in
+  `wasit.config.json` (`path`, `method`, `body`) and the tests in `test/routes.test.mjs` to match.
 - **The reject case.** X402-11 sends a valid payment with the request in `reject` and expects your route to refuse
   it without charging it. Refuse with a 4xx or 5xx answer: the payment middleware settles every answer below 400,
-  redirects included. Check the request in the handler, after the payment middleware, as `src/app.mjs` does: a route
+  redirects included. Check the request in the handler, after the payment middleware, as `src/routes.mjs` does: a route
   that refuses the request before it asks for payment gives X402-11 nothing to watch, and the check is skipped.
   Without a `reject` case it is skipped too.
-- **The price and the lifetime.** `PRICE` in `src/app.mjs`: keep it low, on mainnet you pay it yourself.
+- **The price and the lifetime.** `PRICE` in `src/routes.mjs`: keep it low, on mainnet you pay it yourself.
   `LIFETIME_SECONDS` stays between 30 and 300, or X402-11 is skipped.
 - **Deploying.** `HOST` and `PORT` set where the seller listens (default `127.0.0.1`, and 4413 or 4414 by network).
   For a deployed service, add an environment with its `https://` address as `baseUrl`, on the same network and with

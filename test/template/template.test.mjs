@@ -4,7 +4,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import fs from "node:fs";
 import path from "node:path";
-import { LIFETIME_SECONDS, PRICE, ROUTE } from "../../src/app.mjs";
+import { LIFETIME_SECONDS, PRICE, ROUTE } from "../../src/routes.mjs";
 import { DEFAULT_PORT, PLACEHOLDER_PAY_TO } from "../../src/settings.mjs";
 
 const root = path.resolve(import.meta.dirname, "../..");

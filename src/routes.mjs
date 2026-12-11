@@ -1,5 +1,7 @@
 // The seller's HTTP app: one free route (/health) and one paid route (POST /paid). Kept apart from server.mjs so the
 // tests can run it against a stand-in facilitator, without a network.
+// Not named app.mjs or index.mjs: hosts such as Vercel take app.*, index.* and server.* (also under src/) as the
+// entrypoint, and server.mjs is the one that starts the seller.
 //
 // The route answers 400 to a body without `topic`. The payment middleware has verified the payment by then, and it
 // does not settle it because the answer is 400 or above: that is the request wasit.config.json declares invalid

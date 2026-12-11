@@ -1,4 +1,4 @@
-// A small x402 seller on Stellar: one paid route, POST /paid, at $0.01 a call (the route is in src/app.mjs).
+// A small x402 seller on Stellar: one paid route, POST /paid, at $0.01 a call (the route is in src/routes.mjs).
 //
 // The network is X402_NETWORK (stellar:testnet by default, or stellar:pubnet). The receiving address is read from
 // wasit.config.json (pinned.payTo of the environment on that network), so the seller and Wasit always agree.
@@ -6,7 +6,7 @@
 // so this server holds no Stellar secret key. On testnet without a key, the public x402.org facilitator is used.
 import fs from "node:fs";
 import { HTTPFacilitatorClient } from "@x402/core/server";
-import { LIFETIME_SECONDS, PRICE, ROUTE, createApp } from "./src/app.mjs";
+import { LIFETIME_SECONDS, PRICE, ROUTE, createApp } from "./src/routes.mjs";
 import { SettingsError, chooseFacilitator, payToFor, readListen, readNetwork } from "./src/settings.mjs";
 
 function stop(message) {
