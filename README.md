@@ -153,6 +153,24 @@ authorization it signed has expired, then compares the payer's balances with the
 Stop the seller in Terminal 1 with Ctrl+C. The mainnet opt-in and its rules:
 [the Wasit guide](https://www.usewasit.dev/docs/guides/mainnet-opt-in).
 
+## Without OpenZeppelin
+
+Wasit does not depend on the facilitator: it reads what settled on the chain itself. This starter uses OpenZeppelin on
+mainnet, and refuses to start there without `OZ_API_KEY`. The public facilitator at `https://www.x402.org/facilitator`
+is testnet only. To run on mainnet without OpenZeppelin's hosted facilitator, your service needs another facilitator
+that settles on `stellar:pubnet`, for example:
+
+- **Run the facilitator yourself** with the OpenZeppelin Relayer and its
+  [x402 facilitator plugin](https://github.com/OpenZeppelin/relayer-plugin-x402-facilitator)
+  ([guide](https://docs.openzeppelin.com/relayer/1.4.x/guides/stellar-x402-facilitator-guide)), then point the
+  facilitator client in `server.mjs` at it.
+- **Verify and settle inside your service** with the facilitator side of the x402 packages (`x402Facilitator` from
+  `@x402/core/facilitator` with the scheme from `@x402/stellar/exact/facilitator`). Your server then holds a Stellar
+  secret key that signs the transactions and pays their fee: keep it in your host's secret settings, in an account
+  made for this that holds only the XLM it needs.
+
+Either way, run the same Wasit checks: the testnet run first, then the mainnet run.
+
 ## Make it yours
 
 - **The route.** Change `ROUTE`, the handler and its answer in `src/app.mjs`, then the endpoint in
