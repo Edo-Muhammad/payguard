@@ -74,7 +74,8 @@ stop the seller. Expect `PASS` for X402-01 to X402-05 and `Result: 1 graded (exi
 
 ## Step 4: the paid checks on testnet (11 passes)
 
-Give Wasit the payer's testnet secret key in your shell, then run without `--read-only`:
+Give Wasit the payer's testnet secret key in your shell (a key made only for testing: see the warning under
+[Keys](#keys)), then run without `--read-only`:
 
 ```sh
 printf 'Testnet payer secret: '; read -rs STELLAR_PRIVATE_KEY; echo; export STELLAR_PRIVATE_KEY
@@ -202,6 +203,18 @@ Either way, run the same Wasit checks: the testnet run first, then the mainnet r
 Never commit, paste or share a key, and never show one on screen in a demo video. `.gitignore` keeps `.env` out of
 git, and `wasit.config.json` refuses any value shaped like a Stellar secret key. Run Wasit only against a service you
 operate.
+
+> [!WARNING]
+> **Use test-only keys for the testnet runs, and keep mainnet funds away from them.**
+>
+> - The testnet payer (`STELLAR_PRIVATE_KEY`) must be a key made only for testing, from an account that holds test
+>   funds and nothing else. Never use an address that holds a mainnet balance.
+> - A Stellar secret key is not tied to a network: the same key also controls that address on mainnet. If you put the
+>   key of an account with mainnet funds into a testnet run or a GitHub secret, whoever can read it controls those funds.
+> - Make a new key for the test: `npx -y @wasit-dev/cli@0.8.0 wallet create --role x402 --fund` makes one and funds it on
+>   testnet. Check that the account holds nothing on mainnet before you use it.
+> - The full x402 payment checks (Step 4) must only ever spend test funds, from an account used for experiments.
+> - The mainnet payer is a different account, made for the mainnet run only (Step 6).
 
 ## When something fails
 
