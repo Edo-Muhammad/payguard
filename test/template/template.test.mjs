@@ -53,7 +53,13 @@ test("price $0.01 and a 60-second lifetime", () => {
   assert.equal(LIFETIME_SECONDS, 60);
 });
 
-test("the workflow is the Wasit v0.8.0 Action on the testnet environment", () => {
-  assert.ok(workflow.includes(`wasit-labs/wasit/action@${WASIT_V080}`));
+test("the workflow is the Wasit v0.8.0 Action, on testnet, on mainnet read-only, and paid on mainnet by hand", () => {
+  const uses = workflow.match(/wasit-labs\/wasit\/action@[0-9a-f]{40}/g) ?? [];
+  assert.equal(uses.length, 3);
+  for (const use of uses) assert.equal(use, `wasit-labs/wasit/action@${WASIT_V080}`);
   assert.match(workflow, /environment: testnet/);
+  assert.match(workflow, /config: wasit\.mainnet-ci\.json\n\s+environment: mainnet/);
+  assert.match(workflow, /X402_NETWORK: stellar:pubnet/);
+  assert.match(workflow, /127\.0\.0\.1:4414\/health/);
+  assert.match(workflow, /default: mainnet-deployed/);
 });
