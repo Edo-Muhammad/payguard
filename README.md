@@ -333,8 +333,22 @@ On Stellar mainnet, with real funds, following Step 6 (18:14 UTC, on commit `dc0
   [the transaction](https://stellar.expert/explorer/public/tx/5fa0aa817f5462f10b9a9c73ddad264f612a6cdd6b03e488f219d0e1555a8084),
   read back on public Horizon. The payer's USDC went down by exactly 0.01 and its XLM did not move.
 
-Not yet run with this template: the workflow's payment checks on testnet and its two mainnet jobs; the free checks on
-mainnet from the terminal (Step 6); a mainnet run of a deployed copy; Windows.
+On 2026-12-15, with Wasit 0.8.0 (npm) and the Wasit v0.8.0 Action, in [a repository made from this template](https://github.com/dzakwannajmi/hackathon-starter-test):
+
+- From the terminal, on testnet: the paid run (`wasit run --start`) passes X402-01 to X402-11, with a testnet-only payer.
+- From the terminal, on mainnet, read-only: `wasit run --read-only --env mainnet` against the seller on
+  `127.0.0.1:4414` passes X402-01 to X402-05; nothing was signed.
+- In CI, on a pull request ([example](https://github.com/dzakwannajmi/hackathon-starter-test/pull/3)): the job "Wasit (testnet)"
+  and the check "Wasit conformance" pass; the two mainnet jobs are skipped, by design.
+- In CI, started by hand (`testnet-full`, [run](https://github.com/dzakwannajmi/hackathon-starter-test/actions/runs/49590858907)):
+  "Wasit (testnet)" runs the payment tier and X402-01 to X402-11 pass.
+- In CI, started by hand (`mainnet-read-only`, [run](https://github.com/dzakwannajmi/hackathon-starter-test/actions/runs/49593587309)):
+  "Wasit (mainnet, read-only)" starts the seller on Stellar mainnet in the job and X402-01 to X402-05 pass. An earlier
+  run with a wrong facilitator key stopped at the seller with the facilitator's 401, and nothing else ran.
+
+Not yet run with this template: the free checks on mainnet with a receiving address that has never been funded; the
+paid run on mainnet from the workflow (it passed on 2026-12-11 with the earlier version of the same job); a mainnet
+run of a deployed copy with this version; Windows.
 
 ## License
 
