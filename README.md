@@ -11,7 +11,7 @@ What is inside:
 | `src/routes.mjs` | The routes, as an Express router with the `@x402` payment middleware: `/health`, and the paid `POST /paid`. |
 | `src/settings.mjs` | Reads the network, the facilitator key and your receiving address. |
 | `wasit.config.json` | Wasit's config: a `testnet` and a `mainnet` environment, the route, and a `reject` case for X402-11. |
-| `.github/workflows/wasit.yml` | Runs Wasit's free checks in GitHub Actions on every pull request and push to `main`. |
+| `.github/workflows/wasit.yml` | Runs Wasit in GitHub Actions: the free checks on every pull request; on a push to `main` the testnet payment checks and the read-only checks on mainnet; the paid checks on mainnet by hand only (Steps 5 to 7). |
 | `test/` | Offline tests: `npm test`. (`npm run test:template` checks the template as published; it fails once you make it yours.) |
 
 How it pays and gets paid:
@@ -92,31 +92,30 @@ Keep `testnet-run.txt`. It holds public keys and transaction hashes only, never 
 
 ## Step 5: the checks in CI
 
-Commit and push. The workflow in `.github/workflows/wasit.yml` runs Wasit's free checks (X402-01 to X402-05) on
-Stellar testnet on every pull request and every push to `main`: it starts the seller, runs the checks, and writes a
-check named "Wasit" and a comment on the pull request. It needs no secret and makes no payment.
+Commit and push. The workflow in `.github/workflows/wasit.yml` has three jobs, each with the Wasit Action pinned to
+the commit of the Wasit v0.8.0 release (`45e6802`). Keep it pinned to a commit.
 
-The Wasit Action is pinned to the commit of the Wasit v0.8.0 release (`45e6802`). Keep it pinned to a commit.
+**Wasit (testnet).** On every pull request it runs Wasit's free checks (X402-01 to X402-05) on Stellar testnet: it
+starts the seller, runs the checks, and writes a check named "Wasit conformance" and a comment on the pull request.
+It needs no secret and makes no payment.
 
-## Step 6 (optional): the paid checks on mainnet
+On a push to `main`, and when you start it by hand (Actions, Wasit, Run workflow, `testnet-full`), it also runs the
+payment checks on testnet (X402-06 to X402-11, test USDC only) if your repository has the secret
+`WASIT_TESTNET_PAYER`: the secret key of your testnet payer from Step 4, an account made only for testing (see
+[Keys](#keys)). Add it in Settings, Secrets and variables, Actions, New repository secret. Without it, this job runs
+the free checks. The key is never given to a pull request run.
 
-This pays real USDC from your own account. Only for x402 on `stellar:pubnet`.
+**Wasit (mainnet, read-only)** and **Wasit (mainnet, paid, by hand)**: Steps 6 and 7.
 
-1. **If this is for the Wasit workshop, sign the mainnet tester declaration first** (the form is linked from the
-   workshop page). It is your written agreement to run the mainnet check on your own service, with your own key and
-   funds.
-2. **A mainnet API key** for the same facilitator. It needs a GitHub login at
-   `https://channels.openzeppelin.com/gen`. A testnet key does not work on mainnet, and the reverse.
-3. **Two mainnet accounts**, each with XLM for its minimum balance and a trustline to Circle's USDC
-   (`USDC:GA5ZSEJYB37JRC5AVCIA5MOP4RHTM335X2KGX3IHOJAPP5RE34K4KZVN`): a payer, and a different receiving address. Use
-   a payer account made for this run only. It must hold at least the price plus the highest price again ($0.02 at
-   $0.01 a call) and at most $10 in USDC: Wasit refuses to start otherwise.
-4. **Your mainnet receiving address** in `environments.mainnet.pinned.payTo` of `wasit.config.json`.
-5. **The RPC.** Mainnet has no default RPC. The config names `https://mainnet.sorobanrpc.com`; you can choose another
-   from [the list of providers](https://developers.stellar.org/docs/data/apis/rpc/providers) and put it in `rpcUrl`.
+## Step 6: the free checks on mainnet (no payment)
 
-The config caps the mainnet run at $1 (`maxRunUsd`); Wasit itself signs at most $1 a payment and $5 a run. With the
-$0.01 price the run plans at most $0.045 and settles one payment of $0.01.
+The same free checks (X402-01 to X402-05), on Stellar mainnet. They pay nothing and sign nothing, and need no Stellar
+secret key. You need:
+
+1. **A mainnet API key** for the facilitator. It needs a GitHub login at `https://channels.openzeppelin.com/gen`. A
+   testnet key does not work on mainnet, and the reverse.
+2. **Your mainnet receiving address** in `environments.mainnet.pinned.payTo` of `wasit.config.json` (not the payer's).
+   It needs XLM and a trustline to Circle's USDC before it can receive a payment (Step 7).
 
 **Terminal 1**, the seller on mainnet:
 
@@ -128,6 +127,44 @@ X402_NETWORK=stellar:pubnet npm start
 It prints `seller ready on http://127.0.0.1:4414/paid (POST, $0.01, stellar:pubnet, …)`. The mainnet seller listens
 on 4414 and the testnet one on 4413, so a seller left running on one network is never the one a run on the other
 reaches.
+
+**Terminal 2**, in the same folder, without `--start` (Wasit reads the seller of Terminal 1):
+
+```sh
+npx -y @wasit-dev/cli@0.8.0 run --read-only --env mainnet 2>&1 | tee mainnet-read-only.txt
+```
+
+Expect `PASS` for X402-01 to X402-05. Stop the seller in Terminal 1 with Ctrl+C.
+
+**In CI.** Add your mainnet API key as the repository secret `OZ_MAINNET_API_KEY`. The job "Wasit (mainnet,
+read-only)" then runs on every push to `main`, and by hand (`mainnet-read-only`): it starts the seller on mainnet in
+the job, with that key, and runs the free checks against it. It never runs on a pull request, so the key never
+reaches code under review. Without the secret, the job says so and runs nothing.
+
+## Step 7 (optional): the paid checks on mainnet
+
+This pays real USDC from the payer account. Only for x402 on `stellar:pubnet`.
+
+**In the Wasit workshop, this step is only for the best builders.** The Wasit Labs team sends them the funds for the
+run. Before the run, post this comment on your report issue, as your written agreement to be a mainnet tester:
+"I agree to be a mainnet tester: I run Wasit's paid check on my own service, with my own key, using the funds the
+Wasit Labs team sends."
+
+You need, besides Step 6:
+
+1. **Two mainnet accounts**, each with XLM for its minimum balance and a trustline to Circle's USDC
+   (`USDC:GA5ZSEJYB37JRC5AVCIA5MOP4RHTM335X2KGX3IHOJAPP5RE34K4KZVN`): a payer, and a different receiving address. Use
+   a payer account made for this run only. It must hold at least the price plus the highest price again ($0.02 at
+   $0.01 a call) and at most $10 in USDC: Wasit refuses to start otherwise.
+2. **The RPC.** Mainnet has no default RPC. The config names `https://mainnet.sorobanrpc.com`; you can choose another
+   from [the list of providers](https://developers.stellar.org/docs/data/apis/rpc/providers) and put it in `rpcUrl`.
+
+The config caps the mainnet run at $1 (`maxRunUsd`); Wasit itself signs at most $1 a payment and $5 a run. With the
+$0.01 price the run plans at most $0.045 and settles one payment of $0.01.
+
+### From your terminal
+
+**Terminal 1**: the seller on mainnet, as in Step 6.
 
 **Terminal 2**, in the same folder. First the plan, which reads no key and signs nothing:
 
@@ -151,8 +188,40 @@ authorization it signed has expired, then compares the payer's balances with the
 - the ledger file in `./ledgers` (`wasit-ledger-<time>.json`);
 - the transaction hash at the end of the X402-06 line.
 
-Stop the seller in Terminal 1 with Ctrl+C. The mainnet opt-in and its rules:
-[the Wasit guide](https://www.usewasit.dev/docs/guides/mainnet-opt-in).
+Stop the seller in Terminal 1 with Ctrl+C.
+
+### From GitHub Actions, by hand
+
+The Action runs the paid checks on mainnet only when you start the job by hand on `main`, and only against a deployed
+seller (an `https://` address): it starts no service on mainnet.
+
+1. **Deploy the seller on mainnet** (see [Deploying](#make-it-yours) and [On Vercel](#make-it-yours)), with
+   `X402_NETWORK=stellar:pubnet` and your `OZ_API_KEY` in your host's secret settings.
+2. **Add its environment** to `wasit.config.json`, next to `mainnet`, with your seller's address and the same
+   `payTo` as `mainnet`:
+
+   ```json
+   "mainnet-deployed": {
+     "baseUrl": "https://your-seller.example.com",
+     "network": "stellar:pubnet",
+     "operatedByMe": true,
+     "rpcUrl": "https://mainnet.sorobanrpc.com",
+     "maxRunUsd": 1,
+     "pinned": {
+       "payTo": "the same address as environments.mainnet",
+       "asset": "CCW67TSZV3SSS2HXMBQ5JFGCKJNXKZM7UQUWUZPUTHXSTZLEO7SJMI75"
+     }
+   }
+   ```
+
+3. **Create the GitHub environment `wasit-mainnet`** (Settings, Environments, New environment): deployment branches
+   `main` only, yourself as a required reviewer, and the environment secret `WASIT_MAINNET_PAYER_SECRET` (the payer
+   of item 1). Never put this key in a repository secret.
+4. **Run it**: Actions, Wasit, Run workflow, branch `main`, `mainnet-paid` (and the environment name, if not
+   `mainnet-deployed`). Approve the job when GitHub asks. The run ledger is uploaded as the artifact
+   `wasit-mainnet-ledger`: it holds no key, and it holds the payer's address and balances.
+
+The mainnet opt-in and its rules: [the Wasit guide](https://www.usewasit.dev/docs/guides/mainnet-opt-in).
 
 ## Without OpenZeppelin
 
@@ -198,7 +267,9 @@ Either way, run the same Wasit checks: the testnet run first, then the mainnet r
 | --- | --- | --- |
 | `OZ_API_KEY` | the seller | your shell, or your host's secret settings |
 | `STELLAR_PRIVATE_KEY` | Wasit (testnet payer) | your shell, for one run |
-| `WASIT_MAINNET_PAYER_SECRET` | Wasit (mainnet payer) | your shell, for one run |
+| `WASIT_TESTNET_PAYER` | the workflow (testnet payer, on a push to `main` or by hand) | a repository secret: a testnet key made only for testing |
+| `OZ_MAINNET_API_KEY` | the workflow (the seller on mainnet, read-only job) | a repository secret |
+| `WASIT_MAINNET_PAYER_SECRET` | Wasit (mainnet payer) | your shell, for one run; or the secret of the GitHub environment `wasit-mainnet`, never a repository secret |
 
 Never commit, paste or share a key, and never show one on screen in a demo video. `.gitignore` keeps `.env` out of
 git, and `wasit.config.json` refuses any value shaped like a Stellar secret key. Run Wasit only against a service you
@@ -214,17 +285,21 @@ operate.
 > - Make a new key for the test: `npx -y @wasit-dev/cli@0.8.0 wallet create --role x402 --fund` makes one and funds it on
 >   testnet. Check that the account holds nothing on mainnet before you use it.
 > - The full x402 payment checks (Step 4) must only ever spend test funds, from an account used for experiments.
-> - The mainnet payer is a different account, made for the mainnet run only (Step 6).
+> - The mainnet payer is a different account, made for the mainnet run only (Step 7). Its key goes only in your shell
+>   or in the secret of the GitHub environment `wasit-mainnet`, with a required reviewer.
 
 ## When something fails
 
 | Message | What to do |
 | --- | --- |
-| `pinned.payTo is still the template's placeholder` | Step 2 (or Step 6.4 for mainnet). |
+| `pinned.payTo is still the template's placeholder` | Step 2 (or Step 6, item 2, for mainnet). |
 | `the facilitator … did not answer /supported` | Check `OZ_API_KEY`: it must be the key of the network in `X402_NETWORK`. If the reason is `fetch failed`, the facilitator was not reached: try again. |
 | `X402_NETWORK is stellar:pubnet: set OZ_API_KEY` | Mainnet needs the OpenZeppelin mainnet key. |
 | `cannot read wasit.config.json (ENOENT)` | Run Wasit from this folder, or pass `--config <path>`. |
 | `a paying run there needs --mainnet` | You ran the mainnet environment without `--mainnet`. |
+| `Wasit mainnet read-only not run` (a notice in the Actions run) | Add the repository secret `OZ_MAINNET_API_KEY` (Step 6). |
+| `The seller did not answer on http://127.0.0.1:4414/health` (Actions) | The seller's own message is printed above it: usually `OZ_API_KEY` is not the mainnet key, or the mainnet `payTo` is still the placeholder. |
+| The paid mainnet job stops before it signs | Start it by hand on `main`, with a deployed `https://` seller in the environment you named, and `WASIT_MAINNET_PAYER_SECRET` in the GitHub environment `wasit-mainnet`. The job summary says which rule stopped it. |
 | `the service exited with code 2 before it answered` | The seller's own message is just above it. |
 | `EADDRINUSE` (port already in use) | Another seller is still running on that port (4413 testnet, 4414 mainnet): stop it with Ctrl+C. |
 
@@ -258,7 +333,8 @@ On Stellar mainnet, with real funds, following Step 6 (18:14 UTC, on commit `dc0
   [the transaction](https://stellar.expert/explorer/public/tx/5fa0aa817f5462f10b9a9c73ddad264f612a6cdd6b03e488f219d0e1555a8084),
   read back on public Horizon. The payer's USDC went down by exactly 0.01 and its XLM did not move.
 
-Not yet run with this template: a mainnet run of a deployed copy, Windows.
+Not yet run with this template: the workflow's payment checks on testnet and its two mainnet jobs; the free checks on
+mainnet from the terminal (Step 6); a mainnet run of a deployed copy; Windows.
 
 ## License
 
