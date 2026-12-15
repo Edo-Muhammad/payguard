@@ -217,7 +217,9 @@ seller (an `https://` address): it starts no service on mainnet.
 3. **Create the GitHub environment `wasit-mainnet`** (Settings, Environments, New environment): deployment branches
    `main` only, yourself as a required reviewer, and the environment secret `WASIT_MAINNET_PAYER_SECRET` (the payer
    of item 1). Never put this key in a repository secret.
-4. **Run it**: Actions, Wasit, Run workflow, branch `main`, `mainnet-paid` (and the environment name, if not
+4. **Warm up the seller** with one request, so a cold start does not make the job stop at "Invalid payment required response":
+   `curl -s -X POST -H 'content-type: application/json' -d '{"topic":"stellar"}' https://your-seller.example.com/paid` must answer 402.
+   Then **run it**: Actions, Wasit, Run workflow, branch `main`, `mainnet-paid` (and the environment name, if not
    `mainnet-deployed`). Approve the job when GitHub asks. The run ledger is uploaded as the artifact
    `wasit-mainnet-ledger`: it holds no key, and it holds the payer's address and balances.
 
@@ -346,9 +348,19 @@ On 2026-12-15, with Wasit 0.8.0 (npm) and the Wasit v0.8.0 Action, in [a reposit
   "Wasit (mainnet, read-only)" starts the seller on Stellar mainnet in the job and X402-01 to X402-05 pass. An earlier
   run with a wrong facilitator key stopped at the seller with the facilitator's 401, and nothing else ran.
 
-Not yet run with this template: the free checks on mainnet with a receiving address that has never been funded; the
-paid run on mainnet from the workflow (it passed on 2026-12-11 with the earlier version of the same job); a mainnet
-run of a deployed copy with this version; Windows.
+- In CI, started by hand (`mainnet-paid`, environment `wasit-mainnet`, a seller deployed on Vercel on Stellar mainnet,
+  [run](https://github.com/dzakwannajmi/starter-clean-test/actions/runs/49605163436)): X402-01 to X402-11 pass,
+  `Ledger: consistent`, and the payer's USDC went down by exactly 0.01. X402-06 settled one payment:
+  [the transaction](https://stellar.expert/explorer/public/tx/a274fa20949baf2bc1481c3c817d97a5d8062cc1498b19a6deafa7ee98e6f138). The first attempt (run 49604536081) was refused before
+  anything was signed, with "Invalid payment required response", while the deployed seller was cold; the second, after
+  a request to warm it up, passed. Warm up a seller on Vercel with one request to `/paid` before you start the job.
+
+On 2026-12-15 and 16, in a second repository made from this template without any file changed but the two receiving
+addresses ([starter-clean-test](https://github.com/dzakwannajmi/starter-clean-test)): the terminal runs on testnet and on
+mainnet (read-only and paid) and the CI runs above passed again.
+
+Not yet run with this template: the free checks on mainnet with a receiving address that has never been funded;
+Windows.
 
 ## License
 
