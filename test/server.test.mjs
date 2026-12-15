@@ -9,7 +9,7 @@ import path from "node:path";
 import { PLACEHOLDER_PAY_TO } from "../src/settings.mjs";
 
 const root = path.resolve(import.meta.dirname, "..");
-const folder = fs.mkdtempSync(path.join(os.tmpdir(), "hackathon-starter-test-"));
+const folder = fs.mkdtempSync(path.join(os.tmpdir(), "wasit-starter-test-"));
 fs.copyFileSync(path.join(root, "server.mjs"), path.join(folder, "server.mjs"));
 fs.cpSync(path.join(root, "src"), path.join(folder, "src"), { recursive: true });
 fs.copyFileSync(path.join(root, "package.json"), path.join(folder, "package.json"));

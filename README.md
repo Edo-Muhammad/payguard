@@ -1,4 +1,4 @@
-# Hackathon starter
+# Wasit starter
 
 A small x402 seller on Stellar, set up for [Wasit](https://github.com/wasit-labs/wasit)'s checks on testnet and on
 mainnet. One paid route, `POST /paid`, at $0.01 a call. Start from it, then replace the route with your own service.
@@ -102,8 +102,8 @@ The Wasit Action is pinned to the commit of the Wasit v0.8.0 release (`45e6802`)
 
 This pays real USDC from your own account. Only for x402 on `stellar:pubnet`.
 
-1. **If this is for the hackathon, sign the mainnet tester declaration first** (the form is linked from the
-   hackathon page). It is your written agreement to run the mainnet check on your own service, with your own key and
+1. **If this is for the Wasit workshop, sign the mainnet tester declaration first** (the form is linked from the
+   workshop page). It is your written agreement to run the mainnet check on your own service, with your own key and
    funds.
 2. **A mainnet API key** for the same facilitator. It needs a GitHub login at
    `https://channels.openzeppelin.com/gen`. A testnet key does not work on mainnet, and the reverse.
