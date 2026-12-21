@@ -14,6 +14,36 @@ What is inside:
 | `.github/workflows/wasit.yml` | Runs Wasit in GitHub Actions: the free checks on every pull request; on a push to `main` the testnet payment checks and the read-only checks on mainnet; the paid checks on mainnet by hand only (Steps 5 to 7). |
 | `test/` | Offline tests: `npm test`. (`npm run test:template` checks the template as published; it fails once you make it yours.) |
 
+## The folder, before and after
+
+**After you clone it and run `npm ci`** (Step 1):
+
+```
+wasit-starter/
+├── .github/workflows/wasit.yml   runs Wasit in CI (Step 5)
+├── src/
+│   ├── routes.mjs                EDIT: the paid route, what your service sells (Step 2b)
+│   └── settings.mjs              reads the network and your receiving address
+├── test/                         offline tests: npm test (EDIT test/routes.test.mjs when you change the route)
+├── server.mjs                    starts the seller
+├── wasit.config.json             EDIT: your receiving address (Step 2), a valid and a refused request (Step 2b)
+├── package.json, package-lock.json, .npmrc, .gitignore, LICENSE, README.md
+└── node_modules/                 made by npm ci, not in git
+```
+
+**After the runs** (Steps 3 to 7), these appear next to them, made by Wasit and by the `tee` in the commands:
+
+```
+├── ledgers/                      wasit-ledger-<time>.json, one per paid mainnet run (Step 7)
+├── testnet-run.txt               the output of Step 4
+├── mainnet-read-only.txt         the output of Step 6
+└── mainnet-run.txt               the output of Step 7
+```
+
+You only change three files: `src/routes.mjs`, `wasit.config.json` and `test/routes.test.mjs`. Leave `server.mjs`,
+`src/settings.mjs` and `package.json` alone. The `ledgers/` folder and the `.txt` files are not in `.gitignore`, so do not
+run `git add .` after a run: add the files you mean to, and paste the `.txt` into your Wasit report issue.
+
 How it pays and gets paid:
 
 - The facilitator is the Built on Stellar x402 facilitator (OpenZeppelin Channels). It verifies and settles each
@@ -68,6 +98,89 @@ look the address up in [Stellar Lab](https://lab.stellar.org).
 
 Until you do, the seller refuses to start and says why. That includes the first workflow run on GitHub, right after
 you create your repository: it fails until this step is pushed.
+
+## Step 2b: sell something of your own
+
+The starter sells one word. Before you run the checks, change it to a service of your own, in five small edits.
+
+**The weather below is only an example of the steps. Build your own service and sell your own data or work.** The example
+calls [Open-Meteo](https://open-meteo.com), a free weather API that needs no key. Its free tier is for non-commercial use
+only (its terms, read on 2026-12-21: no subscriptions, advertising or commercial products). So use it to learn the steps on
+testnet, and do not sell its data. For a service you really offer, use what is yours: your own data, your own
+computation, your own model and key, or a source whose licence allows resale. The ideas at the end of this step may help.
+
+1. **Decide what you sell:** the request it takes, the answer it gives, and the price. Here: a body
+   `{ "latitude": -8.65, "longitude": 115.22 }`, an answer with the temperature and the wind, $0.01 a call.
+2. **Replace the paid handler.** Open `src/routes.mjs` and replace the block under `// Paid. Replace this with what your
+   service sells` with:
+
+   ```js
+   router.post(ROUTE, express.json({ limit: "16kb" }), async (req, res) => {
+     const { latitude, longitude } = req.body ?? {};
+     if (!Number.isFinite(latitude) || !Number.isFinite(longitude) || Math.abs(latitude) > 90 || Math.abs(longitude) > 180) {
+       return res.status(400).json({ error: "latitude (-90 to 90) and longitude (-180 to 180) are required numbers" });
+     }
+     try {
+       const source = `https://api.open-meteo.com/v1/forecast?latitude=${latitude}&longitude=${longitude}&current=temperature_2m,wind_speed_10m`;
+       const upstream = await fetch(source, { signal: AbortSignal.timeout(5000) });
+       if (!upstream.ok) return res.status(502).json({ error: "the weather source did not answer" });
+       const { current } = await upstream.json();
+       return res.json({ latitude, longitude, temperatureC: current.temperature_2m, windKmh: current.wind_speed_10m, observedAt: current.time, network });
+     } catch {
+       return res.status(502).json({ error: "the weather source did not answer" });
+     }
+   });
+   ```
+
+   Two rules stay: a request your service must refuse gets a **4xx or 5xx** answer (the payment middleware settles every
+   answer below 400), and so does a failure of your source, so the buyer is not charged for an answer they did not get.
+3. **Tell Wasit what a valid and an invalid request look like.** In `wasit.config.json`, under `endpoints`, set `body` to a
+   valid request and `reject.body` to one your route must refuse:
+
+   ```json
+   "body": { "latitude": -8.65, "longitude": 115.22 },
+   "reject": { "body": { "note": "no coordinates here" }, "note": "a body without coordinates must be refused" }
+   ```
+
+4. **Update the tests.** In `test/routes.test.mjs`, put this under the imports, so the tests never call the real source:
+
+   ```js
+   const realFetch = globalThis.fetch;
+   globalThis.fetch = (input, init) =>
+     String(input).startsWith("https://api.open-meteo.com/")
+       ? Promise.resolve(Response.json({ current: { time: "2026-01-01T00:00", temperature_2m: 25, wind_speed_10m: 10 } }))
+       : realFetch(input, init);
+   ```
+
+   Then change the bodies in the tests to your request (`{ latitude: -8.65, longitude: 115.22 }` for the valid one, and
+   `{ note: "no coordinates here" }`, a latitude of 91 and a body without numbers for the refused ones) and the check on
+   the answer (`temperatureC` equal to 25). Run `npm test`; it must pass before you go on.
+5. **Look at it.** With your receiving address in the config (Step 2), start the seller with `npm start`. In another
+   terminal, a request without a payment must answer **402**:
+
+   ```sh
+   curl -i -X POST -H 'content-type: application/json' -d '{"latitude":-8.65,"longitude":115.22}' http://127.0.0.1:4413/paid
+   ```
+
+   Stop it with Ctrl+C. (On Windows, Step 3 below sends the same request and shows the 402 as `PASS X402-01`.)
+
+**More ideas for a service of your own** (none of these has been built or run here; check the licence of any source you use):
+
+- Something you compute: a unit or currency converter with your own fixed rates, a time-zone converter, a text tool
+  (word count, slug, reading time), a price calculator for something you sell.
+- Your own dataset: a lookup in a table you made (for example codes or places in your region, a glossary, a list of
+  events), where the answer is a row.
+- Your own model: a call to a language model with your own API key, with the price set above your cost. The seller
+  holds that key, so keep it in an environment variable, never in the code or the repository.
+- Public chain data you read yourself, for example from Stellar's Horizon (read its terms first), such as the latest
+  ledger or an account's balances, for a buyer that does not run a node.
+- A data source whose licence allows resale, or one you have written permission to resell.
+
+Whatever you pick, keep the two rules: a request the service must refuse, and a failure of your source, get a 4xx or 5xx
+answer, so the buyer is not charged for nothing.
+
+Then go on with the checks. `npm run test:template` checks the template as published and fails once you have made it
+yours.
 
 ## Step 3: the free checks (no payment)
 
