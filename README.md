@@ -25,7 +25,9 @@ How it pays and gets paid:
 - On testnet without `OZ_API_KEY`, the seller uses the public facilitator at `https://www.x402.org/facilitator`
   (testnet only, no key). That is what happens in CI, where a pull request has no secrets.
 
-Commands below are for macOS and Linux shells. They have not yet been run on Windows.
+Commands are shown for macOS and Linux shells (bash or zsh); PowerShell lines follow where they differ. Run on Windows so
+far: `npm ci`, `npm test` and the free checks (Step 3) on a `windows-latest` runner, in Windows PowerShell 5.1 and PowerShell 7.
+The paid steps (4 and 7) have run in PowerShell 7 on macOS, not yet on Windows.
 
 ## Before you start
 
@@ -58,6 +60,11 @@ npm test
 
 Open `wasit.config.json` and replace the placeholder `GAAAA…WHF` in `environments.testnet.pinned.payTo` with your
 testnet receiving address (not the payer's).
+
+The receiving address needs its own setup, or the paid checks end with `no-verdict`: it must exist on testnet (XLM from
+Friendbot) and hold a trustline to the testnet USDC (see "Before you start"). It needs no USDC balance. You can check
+it with `npx -y @wasit-dev/cli@0.8.0 wallet status --role x402` when `STELLAR_PRIVATE_KEY` holds that account's key, or
+look the address up in [Stellar Lab](https://lab.stellar.org).
 
 Until you do, the seller refuses to start and says why. That includes the first workflow run on GitHub, right after
 you create your repository: it fails until this step is pushed.
