@@ -25,7 +25,9 @@ How it pays and gets paid:
 - On testnet without `OZ_API_KEY`, the seller uses the public facilitator at `https://www.x402.org/facilitator`
   (testnet only, no key). That is what happens in CI, where a pull request has no secrets.
 
-Commands below are for macOS and Linux shells. They have not yet been run on Windows.
+Commands are shown for macOS and Linux shells (bash or zsh); PowerShell lines follow where they differ. Run on Windows so
+far: `npm ci`, `npm test` and the free checks (Step 3) on a `windows-latest` runner, in Windows PowerShell 5.1 and PowerShell 7.
+The paid steps (4 and 7) have run in PowerShell 7 on macOS, not yet on Windows.
 
 ## Before you start
 
@@ -59,6 +61,11 @@ npm test
 Open `wasit.config.json` and replace the placeholder `GAAAA…WHF` in `environments.testnet.pinned.payTo` with your
 testnet receiving address (not the payer's).
 
+The receiving address needs its own setup, or the paid checks end with `no-verdict`: it must exist on testnet (XLM from
+Friendbot) and hold a trustline to the testnet USDC (see "Before you start"). It needs no USDC balance. You can check
+it with `npx -y @wasit-dev/cli@0.8.0 wallet status --role x402` when `STELLAR_PRIVATE_KEY` holds that account's key, or
+look the address up in [Stellar Lab](https://lab.stellar.org).
+
 Until you do, the seller refuses to start and says why. That includes the first workflow run on GitHub, right after
 you create your repository: it fails until this step is pushed.
 
@@ -88,7 +95,33 @@ X402-01 to X402-11. The run takes about two minutes: X402-11 waits until the aut
 prove the refused request was not charged. X402-06 makes the one payment that settles ($0.01); its line ends with the
 transaction hash.
 
-Keep `testnet-run.txt`. It holds public keys and transaction hashes only, never a secret key.
+Keep `testnet-run.txt`. The `tee` in the command writes it for you as the run prints; you do not create it by hand. It holds
+public keys and transaction hashes only, never a secret key. Paste its contents into your Wasit report issue.
+
+### On Windows (PowerShell)
+
+The `printf`, `read -rs`, `export`, `unset` and `tee` lines above are bash. In PowerShell, the same steps are:
+
+```powershell
+# Step 3
+$env:OZ_API_KEY = [System.Net.NetworkCredential]::new('', (Read-Host 'OZ testnet key' -AsSecureString)).Password
+npx -y @wasit-dev/cli@0.8.0 run --read-only --start
+
+# Step 4
+$env:STELLAR_PRIVATE_KEY = [System.Net.NetworkCredential]::new('', (Read-Host 'Testnet payer secret' -AsSecureString)).Password
+npx -y @wasit-dev/cli@0.8.0 run --start 2>&1 | Tee-Object testnet-run.txt
+Remove-Item Env:STELLAR_PRIVATE_KEY
+```
+
+`Read-Host` hides what you type; paste the key and check that `*` characters appear before you press Enter (an empty
+answer leaves the variable unset, and Wasit says `STELLAR_PRIVATE_KEY is not set`). In `cmd`, use `set NAME=value`
+instead (the value stays visible). In Windows PowerShell 5.1, `2>&1` can print npm's warnings as red errors; the run
+continues. The first run can take a few minutes before the seller is ready.
+
+Two accounts are needed, and both need a trustline to the testnet USDC: the payer (which also needs test USDC from the
+faucet) and the receiving address in `wasit.config.json`. Without the receiver's trustline the run ends with
+`no-verdict` and `Stellar trustline is missing for account G...`; without USDC in the payer, with
+`This run's payer holds less of ... USDC`.
 
 ## Step 5: the checks in CI
 
@@ -135,6 +168,23 @@ npx -y @wasit-dev/cli@0.8.0 run --read-only --env mainnet 2>&1 | tee mainnet-rea
 ```
 
 Expect `PASS` for X402-01 to X402-05. Stop the seller in Terminal 1 with Ctrl+C.
+
+**In PowerShell**, the same two terminals. Terminal 1, in the starter folder (a variable in front of a command is bash
+only, so it is set first):
+
+```powershell
+$env:OZ_API_KEY = [System.Net.NetworkCredential]::new('', (Read-Host 'OZ mainnet key' -AsSecureString)).Password
+$env:X402_NETWORK = 'stellar:pubnet'
+npm start
+```
+
+Terminal 2:
+
+```powershell
+npx -y @wasit-dev/cli@0.8.0 run --read-only --env mainnet 2>&1 | Tee-Object mainnet-read-only.txt
+```
+
+After Ctrl+C in Terminal 1, clear the variables: `Remove-Item Env:OZ_API_KEY; Remove-Item Env:X402_NETWORK`.
 
 **In CI.** Add your mainnet API key as the repository secret `OZ_MAINNET_API_KEY`. The job "Wasit (mainnet,
 read-only)" then runs on every push to `main`, and by hand (`mainnet-read-only`): it starts the seller on mainnet in
@@ -189,6 +239,17 @@ authorization it signed has expired, then compares the payer's balances with the
 - the transaction hash at the end of the X402-06 line.
 
 Stop the seller in Terminal 1 with Ctrl+C.
+
+**In PowerShell**, Terminal 1 as in Step 6 (above). Terminal 2, first the plan, then the run:
+
+```powershell
+npx -y @wasit-dev/cli@0.8.0 run --dry-run --env mainnet
+$env:WASIT_MAINNET_PAYER_SECRET = [System.Net.NetworkCredential]::new('', (Read-Host 'Mainnet payer secret' -AsSecureString)).Password
+npx -y @wasit-dev/cli@0.8.0 run --mainnet --env mainnet --ledger-dir ./ledgers 2>&1 | Tee-Object mainnet-run.txt
+Remove-Item Env:WASIT_MAINNET_PAYER_SECRET
+```
+
+Check the plan before you type the key: `Refused` or `ECONNREFUSED` there means the seller in Terminal 1 is not running.
 
 ### From GitHub Actions, by hand
 
