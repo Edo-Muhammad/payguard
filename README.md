@@ -62,6 +62,70 @@ testnet receiving address (not the payer's).
 Until you do, the seller refuses to start and says why. That includes the first workflow run on GitHub, right after
 you create your repository: it fails until this step is pushed.
 
+## Step 2b: sell something of your own
+
+The starter sells one word. Before you run the checks, change it to a service of your own, in five small edits. The
+example sells the current weather for a coordinate, from [Open-Meteo](https://open-meteo.com), a weather API that needs
+no key (read its terms before you use it for more than this exercise). Use any source of your own instead.
+
+1. **Decide what you sell:** the request it takes, the answer it gives, and the price. Here: a body
+   `{ "latitude": -8.65, "longitude": 115.22 }`, an answer with the temperature and the wind, $0.01 a call.
+2. **Replace the paid handler.** Open `src/routes.mjs` and replace the block under `// Paid. Replace this with what your
+   service sells` with:
+
+   ```js
+   router.post(ROUTE, express.json({ limit: "16kb" }), async (req, res) => {
+     const { latitude, longitude } = req.body ?? {};
+     if (!Number.isFinite(latitude) || !Number.isFinite(longitude) || Math.abs(latitude) > 90 || Math.abs(longitude) > 180) {
+       return res.status(400).json({ error: "latitude (-90 to 90) and longitude (-180 to 180) are required numbers" });
+     }
+     try {
+       const source = `https://api.open-meteo.com/v1/forecast?latitude=${latitude}&longitude=${longitude}&current=temperature_2m,wind_speed_10m`;
+       const upstream = await fetch(source, { signal: AbortSignal.timeout(5000) });
+       if (!upstream.ok) return res.status(502).json({ error: "the weather source did not answer" });
+       const { current } = await upstream.json();
+       return res.json({ latitude, longitude, temperatureC: current.temperature_2m, windKmh: current.wind_speed_10m, observedAt: current.time, network });
+     } catch {
+       return res.status(502).json({ error: "the weather source did not answer" });
+     }
+   });
+   ```
+
+   Two rules stay: a request your service must refuse gets a **4xx or 5xx** answer (the payment middleware settles every
+   answer below 400), and so does a failure of your source, so the buyer is not charged for an answer they did not get.
+3. **Tell Wasit what a valid and an invalid request look like.** In `wasit.config.json`, under `endpoints`, set `body` to a
+   valid request and `reject.body` to one your route must refuse:
+
+   ```json
+   "body": { "latitude": -8.65, "longitude": 115.22 },
+   "reject": { "body": { "note": "no coordinates here" }, "note": "a body without coordinates must be refused" }
+   ```
+
+4. **Update the tests.** In `test/routes.test.mjs`, put this under the imports, so the tests never call the real source:
+
+   ```js
+   const realFetch = globalThis.fetch;
+   globalThis.fetch = (input, init) =>
+     String(input).startsWith("https://api.open-meteo.com/")
+       ? Promise.resolve(Response.json({ current: { time: "2026-01-01T00:00", temperature_2m: 25, wind_speed_10m: 10 } }))
+       : realFetch(input, init);
+   ```
+
+   Then change the bodies in the tests to your request (`{ latitude: -8.65, longitude: 115.22 }` for the valid one, and
+   `{ note: "no coordinates here" }`, a latitude of 91 and a body without numbers for the refused ones) and the check on
+   the answer (`temperatureC` equal to 25). Run `npm test`; it must pass before you go on.
+5. **Look at it.** With your receiving address in the config (Step 2), start the seller with `npm start`. In another
+   terminal, a request without a payment must answer **402**:
+
+   ```sh
+   curl -i -X POST -H 'content-type: application/json' -d '{"latitude":-8.65,"longitude":115.22}' http://127.0.0.1:4413/paid
+   ```
+
+   Stop it with Ctrl+C. (On Windows, Step 3 below sends the same request and shows the 402 as `PASS X402-01`.)
+
+Then go on with the checks. `npm run test:template` checks the template as published and fails once you have made it
+yours.
+
 ## Step 3: the free checks (no payment)
 
 ```sh
