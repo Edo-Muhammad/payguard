@@ -14,6 +14,36 @@ What is inside:
 | `.github/workflows/wasit.yml` | Runs Wasit in GitHub Actions: the free checks on every pull request; on a push to `main` the testnet payment checks and the read-only checks on mainnet; the paid checks on mainnet by hand only (Steps 5 to 7). |
 | `test/` | Offline tests: `npm test`. (`npm run test:template` checks the template as published; it fails once you make it yours.) |
 
+## The folder, before and after
+
+**After you clone it and run `npm ci`** (Step 1):
+
+```
+wasit-starter/
+├── .github/workflows/wasit.yml   runs Wasit in CI (Step 5)
+├── src/
+│   ├── routes.mjs                EDIT: the paid route, what your service sells (Step 2b)
+│   └── settings.mjs              reads the network and your receiving address
+├── test/                         offline tests: npm test (EDIT test/routes.test.mjs when you change the route)
+├── server.mjs                    starts the seller
+├── wasit.config.json             EDIT: your receiving address (Step 2), a valid and a refused request (Step 2b)
+├── package.json, package-lock.json, .npmrc, .gitignore, LICENSE, README.md
+└── node_modules/                 made by npm ci, not in git
+```
+
+**After the runs** (Steps 3 to 7), these appear next to them, made by Wasit and by the `tee` in the commands:
+
+```
+├── ledgers/                      wasit-ledger-<time>.json, one per paid mainnet run (Step 7)
+├── testnet-run.txt               the output of Step 4
+├── mainnet-read-only.txt         the output of Step 6
+└── mainnet-run.txt               the output of Step 7
+```
+
+You only change three files: `src/routes.mjs`, `wasit.config.json` and `test/routes.test.mjs`. Leave `server.mjs`,
+`src/settings.mjs` and `package.json` alone. The `ledgers/` folder and the `.txt` files are not in `.gitignore`, so do not
+run `git add .` after a run: add the files you mean to, and paste the `.txt` into your Wasit report issue.
+
 How it pays and gets paid:
 
 - The facilitator is the Built on Stellar x402 facilitator (OpenZeppelin Channels). It verifies and settles each
