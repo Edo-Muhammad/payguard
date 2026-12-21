@@ -162,6 +162,23 @@ npx -y @wasit-dev/cli@0.8.0 run --read-only --env mainnet 2>&1 | tee mainnet-rea
 
 Expect `PASS` for X402-01 to X402-05. Stop the seller in Terminal 1 with Ctrl+C.
 
+**In PowerShell**, the same two terminals. Terminal 1, in the starter folder (a variable in front of a command is bash
+only, so it is set first):
+
+```powershell
+$env:OZ_API_KEY = [System.Net.NetworkCredential]::new('', (Read-Host 'OZ mainnet key' -AsSecureString)).Password
+$env:X402_NETWORK = 'stellar:pubnet'
+npm start
+```
+
+Terminal 2:
+
+```powershell
+npx -y @wasit-dev/cli@0.8.0 run --read-only --env mainnet 2>&1 | Tee-Object mainnet-read-only.txt
+```
+
+After Ctrl+C in Terminal 1, clear the variables: `Remove-Item Env:OZ_API_KEY; Remove-Item Env:X402_NETWORK`.
+
 **In CI.** Add your mainnet API key as the repository secret `OZ_MAINNET_API_KEY`. The job "Wasit (mainnet,
 read-only)" then runs on every push to `main`, and by hand (`mainnet-read-only`): it starts the seller on mainnet in
 the job, with that key, and runs the free checks against it. It never runs on a pull request, so the key never
@@ -215,6 +232,17 @@ authorization it signed has expired, then compares the payer's balances with the
 - the transaction hash at the end of the X402-06 line.
 
 Stop the seller in Terminal 1 with Ctrl+C.
+
+**In PowerShell**, Terminal 1 as in Step 6 (above). Terminal 2, first the plan, then the run:
+
+```powershell
+npx -y @wasit-dev/cli@0.8.0 run --dry-run --env mainnet
+$env:WASIT_MAINNET_PAYER_SECRET = [System.Net.NetworkCredential]::new('', (Read-Host 'Mainnet payer secret' -AsSecureString)).Password
+npx -y @wasit-dev/cli@0.8.0 run --mainnet --env mainnet --ledger-dir ./ledgers 2>&1 | Tee-Object mainnet-run.txt
+Remove-Item Env:WASIT_MAINNET_PAYER_SECRET
+```
+
+Check the plan before you type the key: `Refused` or `ECONNREFUSED` there means the seller in Terminal 1 is not running.
 
 ### From GitHub Actions, by hand
 
