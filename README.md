@@ -64,9 +64,13 @@ you create your repository: it fails until this step is pushed.
 
 ## Step 2b: sell something of your own
 
-The starter sells one word. Before you run the checks, change it to a service of your own, in five small edits. The
-example sells the current weather for a coordinate, from [Open-Meteo](https://open-meteo.com), a weather API that needs
-no key (read its terms before you use it for more than this exercise). Use any source of your own instead.
+The starter sells one word. Before you run the checks, change it to a service of your own, in five small edits.
+
+**The weather below is only an example of the steps. Build your own service and sell your own data or work.** The example
+calls [Open-Meteo](https://open-meteo.com), a free weather API that needs no key. Its free tier is for non-commercial use
+only (its terms, read on 2026-12-21: no subscriptions, advertising or commercial products). So use it to learn the steps on
+testnet, and do not sell its data. For a service you really offer, use what is yours: your own data, your own
+computation, your own model and key, or a source whose licence allows resale. The ideas at the end of this step may help.
 
 1. **Decide what you sell:** the request it takes, the answer it gives, and the price. Here: a body
    `{ "latitude": -8.65, "longitude": 115.22 }`, an answer with the temperature and the wind, $0.01 a call.
@@ -122,6 +126,21 @@ no key (read its terms before you use it for more than this exercise). Use any s
    ```
 
    Stop it with Ctrl+C. (On Windows, Step 3 below sends the same request and shows the 402 as `PASS X402-01`.)
+
+**More ideas for a service of your own** (none of these has been built or run here; check the licence of any source you use):
+
+- Something you compute: a unit or currency converter with your own fixed rates, a time-zone converter, a text tool
+  (word count, slug, reading time), a price calculator for something you sell.
+- Your own dataset: a lookup in a table you made (for example codes or places in your region, a glossary, a list of
+  events), where the answer is a row.
+- Your own model: a call to a language model with your own API key, with the price set above your cost. The seller
+  holds that key, so keep it in an environment variable, never in the code or the repository.
+- Public chain data you read yourself, for example from Stellar's Horizon (read its terms first), such as the latest
+  ledger or an account's balances, for a buyer that does not run a node.
+- A data source whose licence allows resale, or one you have written permission to resell.
+
+Whatever you pick, keep the two rules: a request the service must refuse, and a failure of your source, get a 4xx or 5xx
+answer, so the buyer is not charged for nothing.
 
 Then go on with the checks. `npm run test:template` checks the template as published and fails once you have made it
 yours.
