@@ -7,7 +7,8 @@ import fs from "node:fs";
 import path from "node:path";
 
 const root = path.resolve(import.meta.dirname, "..");
-const read = (file) => fs.readFileSync(path.join(root, file), "utf8");
+// Line endings are normalized: on Windows, git checks files out with CRLF.
+const read = (file) => fs.readFileSync(path.join(root, file), "utf8").replace(/\r\n/g, "\n");
 
 test("no file holds a secret-shaped value", () => {
   const files = [];
