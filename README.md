@@ -88,7 +88,8 @@ X402-01 to X402-11. The run takes about two minutes: X402-11 waits until the aut
 prove the refused request was not charged. X402-06 makes the one payment that settles ($0.01); its line ends with the
 transaction hash.
 
-Keep `testnet-run.txt`. It holds public keys and transaction hashes only, never a secret key.
+Keep `testnet-run.txt`. The `tee` in the command writes it for you as the run prints; you do not create it by hand. It holds
+public keys and transaction hashes only, never a secret key. Paste its contents into your Wasit report issue.
 
 ## Step 5: the checks in CI
 
