@@ -91,6 +91,31 @@ transaction hash.
 Keep `testnet-run.txt`. The `tee` in the command writes it for you as the run prints; you do not create it by hand. It holds
 public keys and transaction hashes only, never a secret key. Paste its contents into your Wasit report issue.
 
+### On Windows (PowerShell)
+
+The `printf`, `read -rs`, `export`, `unset` and `tee` lines above are bash. In PowerShell, the same steps are:
+
+```powershell
+# Step 3
+$env:OZ_API_KEY = [System.Net.NetworkCredential]::new('', (Read-Host 'OZ testnet key' -AsSecureString)).Password
+npx -y @wasit-dev/cli@0.8.0 run --read-only --start
+
+# Step 4
+$env:STELLAR_PRIVATE_KEY = [System.Net.NetworkCredential]::new('', (Read-Host 'Testnet payer secret' -AsSecureString)).Password
+npx -y @wasit-dev/cli@0.8.0 run --start 2>&1 | Tee-Object testnet-run.txt
+Remove-Item Env:STELLAR_PRIVATE_KEY
+```
+
+`Read-Host` hides what you type; paste the key and check that `*` characters appear before you press Enter (an empty
+answer leaves the variable unset, and Wasit says `STELLAR_PRIVATE_KEY is not set`). In `cmd`, use `set NAME=value`
+instead (the value stays visible). In Windows PowerShell 5.1, `2>&1` can print npm's warnings as red errors; the run
+continues. The first run can take a few minutes before the seller is ready.
+
+Two accounts are needed, and both need a trustline to the testnet USDC: the payer (which also needs test USDC from the
+faucet) and the receiving address in `wasit.config.json`. Without the receiver's trustline the run ends with
+`no-verdict` and `Stellar trustline is missing for account G...`; without USDC in the payer, with
+`This run's payer holds less of ... USDC`.
+
 ## Step 5: the checks in CI
 
 Commit and push. The workflow in `.github/workflows/wasit.yml` has three jobs, each with the Wasit Action pinned to
