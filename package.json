@@ -1,0 +1,22 @@
+{
+  "name": "wasit-starter",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "PayGuard: agents pay $0.01 over x402 on Stellar to check another seller's offer before they pay it.",
+  "license": "MIT",
+  "scripts": {
+    "start": "node server.mjs",
+    "test": "node --test test/*.test.mjs"
+  },
+  "dependencies": {
+    "@stellar/stellar-sdk": "16.4.1",
+    "@x402/core": "2.31.0",
+    "@x402/express": "2.31.0",
+    "@x402/stellar": "2.31.0",
+    "express": "5.3.0"
+  },
+  "engines": {
+    "node": ">=22"
+  }
+}
