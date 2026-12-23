@@ -11,7 +11,7 @@ import { createRoutes } from "../src/routes.mjs";
 
 const network = "stellar:testnet";
 
-async function withServices(run) {
+async function withServices(run, facilitator = {}) {
   const payTo = Keypair.random().publicKey();
   const calls = { signed: 0, settled: 0 };
   const facilitatorClient = {
@@ -25,6 +25,7 @@ async function withServices(run) {
       calls.settled += 1;
       return { success: true, transaction: "stand-in-transaction", network, payer: payTo };
     },
+    ...facilitator,
   };
   // The real client scheme, so the x402 client's own spend limits apply; only the signing, which needs an RPC, is replaced.
   const signer = new ExactStellarScheme(createEd25519Signer(Keypair.random().secret(), network));
@@ -59,5 +60,15 @@ test("the agent signs nothing when PayGuard's address is not the pinned one", as
     const guard = { url, payTo: Keypair.random().publicKey() };
     await assert.rejects(askPayGuard({ http, guard, sellerUrl: url, budgetUsd: 0.05 }), /pay_to_changed/);
     assert.deepEqual(calls, { signed: 0, settled: 0 });
+  });
+});
+
+test("a refused payment says why", async () => {
+  const ask = ({ http, url, payTo }) => askPayGuard({ http, guard: { url, payTo }, sellerUrl: url, budgetUsd: 0.05 });
+  await withServices((s) => assert.rejects(ask(s), /402: payment refused: no_funds/), {
+    verify: async () => ({ isValid: false, invalidReason: "no_funds" }),
+  });
+  await withServices((s) => assert.rejects(ask(s), /402: settlement failed: busy/), {
+    settle: async () => ({ success: false, errorReason: "busy", transaction: "", network }),
   });
 });

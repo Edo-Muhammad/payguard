@@ -61,6 +61,7 @@
       },
       "reject": {
         "body": {
+          "budgetUsd": 0.05,
           "note": "no offer here"
         },
         "note": "a body without an offer cannot be inspected and must be refused"

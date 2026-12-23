@@ -83,6 +83,9 @@ node agent.mjs http://127.0.0.1:4413/paid 0.05     # asks about PayGuard itself:
 node agent.mjs http://127.0.0.1:4413/paid 0.001    # the same offer, over budget
 ```
 
+Run one payment at a time. When two payments were sent at once through the public testnet facilitator, one of them
+failed with `settle_exact_stellar_transaction_submission_failed`; the agent prints that reason, and a retry works.
+
 ## How Wasit is set up
 
 [Wasit](https://github.com/wasit-labs/wasit) plays the paying agent and confirms the settlement on the chain.

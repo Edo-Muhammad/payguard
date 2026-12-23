@@ -7,6 +7,7 @@
 import fs from "node:fs";
 import { pathToFileURL } from "node:url";
 import { x402Client, x402HTTPClient } from "@x402/core/client";
+import { decodePaymentRequiredHeader, decodePaymentResponseHeader } from "@x402/core/http";
 import { createEd25519Signer } from "@x402/stellar";
 import { ExactStellarScheme } from "@x402/stellar/exact/client";
 import { inspect } from "./src/guard.mjs";
@@ -30,6 +31,15 @@ async function askForOffer(url, body) {
   return { offer, getHeader: (name) => response.headers.get(name) };
 }
 
+/** Why a paid request was refused: a failed settlement or verification says so in a header, a bad request in the body. */
+async function reasonOf(response) {
+  const settlement = response.headers.get("payment-response");
+  if (settlement) return `settlement failed: ${decodePaymentResponseHeader(settlement).errorReason}`;
+  const refusal = response.headers.get("payment-required");
+  if (refusal) return `payment refused: ${decodePaymentRequiredHeader(refusal).error}`;
+  return (await response.text()).slice(0, 200);
+}
+
 /** `http` is an x402HTTPClient that can sign; `guard` is { url, payTo }. Returns PayGuard's answer and the payment. */
 export async function askPayGuard({ http, guard, sellerUrl, budgetUsd }) {
   const seller = await askForOffer(sellerUrl, {});
@@ -48,7 +58,7 @@ export async function askPayGuard({ http, guard, sellerUrl, budgetUsd }) {
 
   const payment = await http.createPaymentPayload(http.getPaymentRequiredResponse(own.getHeader));
   const response = await post(guard.url, question, http.encodePaymentSignatureHeader(payment));
-  if (!response.ok) throw new Error(`PayGuard answered ${response.status}: ${(await response.text()).slice(0, 200)}`);
+  if (!response.ok) throw new Error(`PayGuard answered ${response.status}: ${await reasonOf(response)}`);
   const settled = http.getPaymentSettleResponse((name) => response.headers.get(name));
   return { answer: await response.json(), transaction: settled.transaction };
 }
