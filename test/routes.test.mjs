@@ -5,7 +5,10 @@ import assert from "node:assert/strict";
 import { Keypair } from "@stellar/stellar-sdk";
 import { decodePaymentRequiredHeader, encodePaymentSignatureHeader } from "@x402/core/http";
 import express from "express";
+import fs from "node:fs";
 import { LIFETIME_SECONDS, ROUTE, createRoutes } from "../src/routes.mjs";
+
+const [endpoint] = JSON.parse(fs.readFileSync(new URL("../wasit.config.json", import.meta.url), "utf8")).endpoints;
 
 const USDC = {
   "stellar:testnet": "CBIELTK6YBZJU5UP2WWQEUCYKLPU6AUNZ2BQ4WWFEIE3USCIHMXQDAMA",
@@ -79,19 +82,28 @@ for (const network of ["stellar:testnet", "stellar:pubnet"]) {
 
 test("a valid request with a payment is answered 200 and settled once", async () => {
   await withSeller("stellar:testnet", async ({ url, facilitator }) => {
-    const response = await pay(url, await challenge(url), JSON.stringify({ topic: "stellar" }));
+    const response = await pay(url, await challenge(url), JSON.stringify(endpoint.body));
     assert.equal(response.status, 200);
-    assert.equal((await response.json()).topic, "stellar");
+    assert.equal((await response.json()).verdict, "pay");
+    assert.deepEqual(facilitator.calls, { verify: 1, settle: 1 });
+  });
+});
+
+test("a do_not_pay answer is a real answer: 200, settled once", async () => {
+  await withSeller("stellar:testnet", async ({ url, facilitator }) => {
+    const response = await pay(url, await challenge(url), JSON.stringify({ ...endpoint.body, budgetUsd: 0.001 }));
+    assert.equal(response.status, 200);
+    assert.equal((await response.json()).verdict, "do_not_pay");
     assert.deepEqual(facilitator.calls, { verify: 1, settle: 1 });
   });
 });
 
 const refused = [
-  ["the reject case (no topic)", JSON.stringify({ note: "no topic here" }), "application/json", 400],
-  ["an empty topic", JSON.stringify({ topic: "  " }), "application/json", 400],
+  ["the reject case (no offer)", JSON.stringify(endpoint.reject.body), "application/json", 400],
+  ["an offer without payment options", JSON.stringify({ budgetUsd: 1, offer: { x402Version: 2, accepts: [] } }), "application/json", 400],
   ["a body that is not JSON", "{not json", "application/json", 400],
-  ["a body over 16 KB", JSON.stringify({ topic: "x".repeat(17 * 1024) }), "application/json", 413],
-  ["a body that is not sent as JSON", "topic=stellar", "application/x-www-form-urlencoded", 400],
+  ["a body over 16 KB", JSON.stringify({ offer: "x".repeat(17 * 1024) }), "application/json", 413],
+  ["a body that is not sent as JSON", "offer=none", "application/x-www-form-urlencoded", 400],
 ];
 for (const [what, body, contentType, status] of refused) {
   test(`${what}: refused with ${status} after the payment is verified, and not settled`, async () => {
