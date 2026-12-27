@@ -28,6 +28,15 @@
         "payTo": "GCB5YZQPIMBW2BI7TF2QWPFQX42U6T7NWNJJTRZPSGVSO2XIONOBQNBA",
         "asset": "CCW67TSZV3SSS2HXMBQ5JFGCKJNXKZM7UQUWUZPUTHXSTZLEO7SJMI75"
       }
+    },
+    "mainnet-deployed": {
+      "baseUrl": "https://payguard-334y.vercel.app",
+      "network": "stellar:pubnet",
+      "operatedByMe": true,
+      "pinned": {
+        "payTo": "GCB5YZQPIMBW2BI7TF2QWPFQX42U6T7NWNJJTRZPSGVSO2XIONOBQNBA",
+        "asset": "CCW67TSZV3SSS2HXMBQ5JFGCKJNXKZM7UQUWUZPUTHXSTZLEO7SJMI75"
+      }
     }
   },
   "endpoints": [
